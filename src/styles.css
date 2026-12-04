@@ -619,3 +619,14 @@ main.public-page:not(.catalog-page){background:linear-gradient(180deg,#fff 0%,#f
 @media(max-width:950px){.catalog-page .catalog-tools{grid-template-columns:repeat(2,minmax(0,1fr))}.catalog-page .catalog-tools>input:first-child{grid-column:1/-1}.backpack-advisor:has(.advisor-panel){grid-template-columns:1fr}.advisor-intro{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:16px}.advisor-intro .eyebrow,.advisor-intro h2,.advisor-intro p{grid-column:1}.advisor-intro .btn{grid-column:2;grid-row:1/4;white-space:nowrap}.advisor-results{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.backpack-advisor{padding-inline:18px}.advisor-panel{grid-template-columns:1fr;padding:16px}.advisor-results{grid-column:auto;grid-template-columns:1fr}.advisor-intro{grid-template-columns:1fr}.advisor-intro .btn{grid-column:1;grid-row:auto;justify-self:start}.delivery-info-strip{grid-template-columns:1fr;padding-inline:18px}.catalog-page .catalog-tools{grid-template-columns:1fr}.catalog-page .catalog-tools>input:first-child{grid-column:auto}.active-filter-list{gap:7px}.active-filter-list>span{flex-basis:100%}.product-detail-gallery{position:relative}.product-detail-image-wrap,.product-detail-image-wrap img{min-height:270px;height:270px}.product-detail-modal{width:min(520px,100%)}.product-detail-image-wrap.zoomed img{transform:scale(1.35)}}
 @media(prefers-reduced-motion:reduce){.advisor-panel{animation:none}.advisor-intro .btn,.active-filter-list>button,.product-detail-image-wrap img{transition:none}}
+
+/* Mantener las mochilas dentro de su columna durante la animación */
+.about-store{grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:clamp(24px,4vw,54px);overflow:hidden}
+.about-copy{width:100%;max-width:460px;min-width:0}
+.about-copy h2{max-width:440px;font-size:clamp(30px,3.5vw,44px);overflow-wrap:normal}
+.about-copy p{max-width:410px}
+.about-orbits{width:100%;min-width:0;max-width:100%;height:clamp(330px,36vw,430px);overflow:visible}
+.about-orbits .large-circle{width:min(29vw,380px);height:min(29vw,380px);right:0}
+.about-orbits .outlined-circle{width:min(26vw,340px);height:min(26vw,340px);left:0;top:42px}
+@media(max-width:900px){.about-store{grid-template-columns:minmax(0,1fr);gap:22px}.about-copy{max-width:680px}.about-orbits{width:min(100%,620px);height:clamp(330px,55vw,430px);margin:0 auto}.about-orbits .large-circle{width:min(48vw,380px);height:min(48vw,380px);right:3%}.about-orbits .outlined-circle{width:min(43vw,340px);height:min(43vw,340px);left:3%;top:38px}}
+@media(max-width:600px){.about-store{padding:32px 20px}.about-copy h2{font-size:clamp(29px,8vw,36px)}.about-orbits{height:clamp(280px,78vw,350px)}.about-orbits .large-circle{width:min(64vw,300px);height:min(64vw,300px);right:0}.about-orbits .outlined-circle{width:min(57vw,270px);height:min(57vw,270px);left:0;top:24px}}

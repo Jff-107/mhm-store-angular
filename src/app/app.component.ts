@@ -16,7 +16,7 @@ export class AppComponent implements OnInit, OnDestroy {
   {image:'/images/banner-inicio-1.jpg',alt:'Hasta 20% de descuento en productos seleccionados'},
   {image:'/images/banner-inicio-2.jpg',alt:'Colección Amara: compra mochila y maleta y obtén un cupón de 15% adicional'},
   {image:'/images/banner-inicio-3.jpg',alt:'MHM-Store: mochilas que te acompañan en cada plan'}
- ]; activeSlide=0; cartOpen=false; cartCount=0; private carouselTimer:any; scrollProgress=0;
+ ]; activeSlide=0; cartOpen=false; cartCount=0; private carouselTimer:any; scrollProgress=0; aboutSpread=150;
  catalogCategoryGroups=[
   {name:'Mochilas',brands:['Cormelin','Romayty','Transit','Nomu','Porta','Cross','Bobo','Matt Mill','CAT']},
   {name:'Maletas de viaje',brands:['Romayty','Transit','Nomu','Cross','Vivaldi']},
@@ -35,10 +35,11 @@ export class AppComponent implements OnInit, OnDestroy {
  saleForm:any={customer_name:'',document_type:'boleta',payment_method:'Efectivo'}; saleItems:any[]=[];
  private keys={products:'mhm-products',categories:'mhm-categories',employees:'mhm-employees',purchases:'mhm-purchases',sales:'mhm-sales'};
  constructor(){}
- ngOnInit(){this.seedData();this.loadPublic();this.refreshCartCount();this.carouselTimer=setInterval(()=>this.nextSlide(),10000);if(this.page.startsWith('admin')||['productos-admin','producto-form','trabajadores','trabajador-form','compras','ventas','categorias','almacen','reportes'].includes(this.page)){if(this.isLogged)this.loadAdmin();else this.go('login');}}
+ ngOnInit(){this.seedData();this.loadPublic();this.refreshCartCount();this.onWindowResize();this.carouselTimer=setInterval(()=>this.nextSlide(),10000);if(this.page.startsWith('admin')||['productos-admin','producto-form','trabajadores','trabajador-form','compras','ventas','categorias','almacen','reportes'].includes(this.page)){if(this.isLogged)this.loadAdmin();else this.go('login');}}
  ngOnDestroy(){clearInterval(this.carouselTimer)}
  @HostListener('document:click',['$event']) onDocumentClick(event:MouseEvent){const target=event.target as HTMLElement|null;if(target&&!target.closest('.category-menu'))this.closeCategoryMenu()}
- @HostListener('window:scroll') onWindowScroll(){this.scrollProgress=Math.min(1,Math.max(0,(window.scrollY-250)/650))}
+ @HostListener('window:scroll') onWindowScroll(){const section=document.getElementById('conocenos');if(!section)return;const top=section.getBoundingClientRect().top;const start=window.innerHeight*.78;const end=-section.getBoundingClientRect().height*.18;this.scrollProgress=Math.min(1,Math.max(0,(start-top)/(start-end)))}
+ @HostListener('window:resize') onWindowResize(){this.aboutSpread=Math.min(100,Math.max(55,window.innerWidth*.08))}
  nextSlide(){this.activeSlide=(this.activeSlide+1)%this.slides.length}
  nextLoginVideo(){this.activeLoginVideo=(this.activeLoginVideo+1)%this.loginVideos.length}
  prevSlide(){this.activeSlide=(this.activeSlide+this.slides.length-1)%this.slides.length}
