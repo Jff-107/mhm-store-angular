@@ -6,17 +6,29 @@ import { UiLibraryComponent } from './shared/components/ui-library/ui-library.co
 @Component({selector:'app-root',standalone:true,imports:[CommonModule,FormsModule,UiLibraryComponent],templateUrl:'./app.component.html'})
 export class AppComponent implements OnInit, OnDestroy {
  page=localStorage.getItem('mhm-page')||'inicio'; token=localStorage.getItem('mhm-token')||''; user:any=JSON.parse(localStorage.getItem('mhm-user')||'null'); toast=''; busy=false;
- products:any[]=[]; categories:any[]=[]; employees:any[]=[]; purchases:any[]=[]; sales:any[]=[]; cart:any[]=[]; selectedProduct:any=null;
- search=''; categoryFilter='Todas'; sort='name'; activeTab='';
+ products:any[]=[]; categories:any[]=[]; employees:any[]=[]; purchases:any[]=[]; sales:any[]=[]; cart:any[]=[]; selectedProduct:any=null; selectedProductColor:any=null;
+ search=''; brandFilter='Todas'; categoryFilter='Todas'; sort='name'; activeTab='';
  reportStartDate=''; reportEndDate='';
  email='admin@mhmstore.pe'; password='Admin123*';
  loginVideos=['/videos/login/11760015-uhd_4096_2160_30fps.mp4','/videos/login/12259480_3840_2160_25fps.mp4','/videos/login/14776390_3840_2160_30fps.mp4','/videos/login/17741852-uhd_2160_3840_24fps.mp4','/videos/login/20453025-uhd_3840_2160_30fps.mp4']; activeLoginVideo=0;
  slides=[
-  {image:'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1800&q=85',title:'Lista para cada camino',copy:'Diseño y comodidad que te acompañan todos los días.'},
-  {image:'https://images.unsplash.com/photo-1622560480654-d96214fdc887?auto=format&fit=crop&w=1800&q=85',title:'Tu estilo, tu ritmo',copy:'Encuentra una mochila que hable de ti.'},
-  {image:'https://images.unsplash.com/photo-1478131143081-80f7f84ca84d?auto=format&fit=crop&w=1800&q=85',title:'Sal a explorar',copy:'Espacio, resistencia y libertad para tu próxima aventura.'}
+  {image:'/images/banner-inicio-1.jpg',alt:'Hasta 20% de descuento en productos seleccionados'},
+  {image:'/images/banner-inicio-2.jpg',alt:'Colección Amara: compra mochila y maleta y obtén un cupón de 15% adicional'},
+  {image:'/images/banner-inicio-3.jpg',alt:'MHM-Store: mochilas que te acompañan en cada plan'}
  ]; activeSlide=0; cartOpen=false; cartCount=0; private carouselTimer:any; scrollProgress=0;
- productForm:any={name:'',brand:'',category_id:'',description:'',price:0,cost:0,stock:0,colors:'',sku:''}; productFile:File|null=null; editingProduct:any=null;
+ catalogCategoryGroups=[
+  {name:'Mochilas',brands:['Cormelin','Romayty','Transit','Nomu','Porta','Cross','Bobo','Matt Mill','CAT']},
+  {name:'Maletas de viaje',brands:['Romayty','Transit','Nomu','Cross','Vivaldi']},
+  {name:'Carteras',brands:['Ardilla Roja','AthenaBag','KiraFox','Unibella']},
+  {name:'Bolsos',brands:['Bobo','Veiking','Volker']}
+ ];
+ brands=[
+  {name:'Ardilla Roja',image:'/images/brands/ardilla-roja.jpg'},{name:'AthenaBag',image:'/images/brands/athenabag.png'},{name:'KiraFox',image:'/images/brands/kirafox.png'},{name:'Unibella',image:'/images/brands/unibella.png'},
+  {name:'Bobo',image:'/images/brands/bobo.png'},{name:'Veiking',image:'/images/brands/veiking.png'},{name:'Volker',image:'/images/brands/volker.png'},{name:'Cormelin',image:'/images/brands/cormelin.png'},
+  {name:'Romayty',image:'/images/brands/romayty.png'},{name:'Transit',image:'/images/brands/transit.jpg'},{name:'Nomu',image:'/images/brands/nomu.png'},
+  {name:'Porta',image:'/images/brands/porta.jpg'},{name:'Cross',image:'/images/brands/cross.png'},{name:'Matt Mill',image:'/images/brands/mattmill.png'},{name:'CAT',image:'/images/brands/cat.png'},{name:'Vivaldi',image:'/images/brands/vivaldi.jpg'}
+ ];
+ productForm:any={name:'',brand:'',category_id:'',description:'',price:0,cost:0,stock:0,colors:'',color_variants:[],sku:''}; productFile:File|null=null; editingProduct:any=null;
  categoryName=''; categoryDescription=''; employeeForm:any={name:'',email:'',password:'',confirmPassword:'',role:'trabajador',permissions:{sales:true,stock:true,products:false,reports:false,employees:false}}; editingEmployee:any=null;
  purchaseForm:any={brand:'',supplier:'',date:new Date().toISOString().slice(0,10),detail:'',status:'Recibido'}; purchaseLines:any[]=[{product_id:'',quantity:1,unit_cost:0}];
  saleForm:any={customer_name:'',document_type:'boleta',payment_method:'Efectivo'}; saleItems:any[]=[];
@@ -24,6 +36,7 @@ export class AppComponent implements OnInit, OnDestroy {
  constructor(){}
  ngOnInit(){this.seedData();this.loadPublic();this.refreshCartCount();this.carouselTimer=setInterval(()=>this.nextSlide(),10000);if(this.page.startsWith('admin')||['productos-admin','producto-form','trabajadores','trabajador-form','compras','ventas','categorias','almacen','reportes'].includes(this.page)){if(this.isLogged)this.loadAdmin();else this.go('login');}}
  ngOnDestroy(){clearInterval(this.carouselTimer)}
+ @HostListener('document:click',['$event']) onDocumentClick(event:MouseEvent){const target=event.target as HTMLElement|null;if(target&&!target.closest('.category-menu'))this.closeCategoryMenu()}
  @HostListener('window:scroll') onWindowScroll(){this.scrollProgress=Math.min(1,Math.max(0,(window.scrollY-250)/650))}
  nextSlide(){this.activeSlide=(this.activeSlide+1)%this.slides.length}
  nextLoginVideo(){this.activeLoginVideo=(this.activeLoginVideo+1)%this.loginVideos.length}
@@ -32,7 +45,9 @@ export class AppComponent implements OnInit, OnDestroy {
  addToCart(p:any){const item=this.cart.find(x=>x.id===p.id);if(item)item.quantity++;else this.cart.push({...p,quantity:1});localStorage.setItem('mhm-store-cart',JSON.stringify(this.cart));this.refreshCartCount();this.notify(`${p.name} agregado al carrito`)}
  changeCartQty(p:any,delta:number){p.quantity+=delta;if(p.quantity<1)this.cart=this.cart.filter(x=>x.id!==p.id);localStorage.setItem('mhm-store-cart',JSON.stringify(this.cart));this.refreshCartCount()}
  get cartTotal(){return this.cart.reduce((n,x)=>n+Number(x.price)*Number(x.quantity),0)}
- scrollToSection(id:string){document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+ closeCategoryMenu(){document.querySelectorAll('details.category-menu[open]').forEach(menu=>menu.removeAttribute('open'))}
+ scrollToSection(id:string){this.closeCategoryMenu();if(this.page!=='inicio'){this.go('inicio');window.setTimeout(()=>document.getElementById(id)?.scrollIntoView({behavior:'smooth'}),0);return;}document.getElementById(id)?.scrollIntoView({behavior:'smooth'})}
+ scrollFeatured(direction:number){document.querySelector('.featured-track')?.scrollBy({left:direction*320,behavior:'smooth'})}
  private read(key:string):any[]{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
  private write(key:string,value:any[]){localStorage.setItem(key,JSON.stringify(value))}
  private seedData(){
@@ -50,7 +65,16 @@ export class AppComponent implements OnInit, OnDestroy {
  }
  get isLogged(){return !!this.token&&!!this.user}
  get isAdmin(){return this.user?.role==='admin'}
- get filteredProducts(){return this.products.filter(p=>(this.categoryFilter==='Todas'||p.category===this.categoryFilter)&&(`${p.name} ${p.brand||''}`).toLowerCase().includes(this.search.toLowerCase())).sort((a,b)=>this.sort==='priceAsc'?a.price-b.price:this.sort==='priceDesc'?b.price-a.price:a.name.localeCompare(b.name));}
+ get catalogCategoryNames(){return this.catalogCategoryGroups.map(group=>group.name)}
+ get catalogBrandNames(){return [...new Set([...this.brands.map(brand=>brand.name),...this.products.map(product=>String(product.brand||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b))}
+ categoriesForBrand(brand:string){const mapped=this.catalogCategoryGroups.filter(group=>group.brands.some(name=>this.sameCatalogValue(name,brand))).map(group=>group.name);return mapped.length?mapped:[...new Set(this.products.filter(product=>this.sameCatalogValue(product.brand,brand)).map(product=>product.catalog_category).filter(Boolean))]}
+ get categoriesForCurrentBrand(){return this.brandFilter==='Todas'?this.catalogCategoryNames:this.categoriesForBrand(this.brandFilter)}
+ get categoriesForProductBrand(){if(!String(this.productForm.brand||'').trim())return this.catalogCategoryNames;const mapped=this.categoriesForBrand(this.productForm.brand);return mapped.length?mapped:this.catalogCategoryNames}
+ sameCatalogValue(a:string,b:string){return this.catalogSearchValue(a)===this.catalogSearchValue(b)}
+ private catalogSearchValue(value:any){return String(value||'').trim().toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')}
+ get filteredProducts(){const term=this.catalogSearchValue(this.search);return this.products.filter(p=>{const category=p.catalog_category||p.category||'';const brandMatches=this.brandFilter==='Todas'||this.sameCatalogValue(p.brand,this.brandFilter);const categoryMatches=this.categoryFilter==='Todas'||this.sameCatalogValue(category,this.categoryFilter);const searchMatches=!term||this.catalogSearchValue(`${p.name} ${p.brand||''} ${category}`).includes(term);return brandMatches&&categoryMatches&&searchMatches}).sort((a,b)=>this.sort==='priceAsc'?a.price-b.price:this.sort==='priceDesc'?b.price-a.price:a.name.localeCompare(b.name));}
+ get bestSellingProducts(){const sold=new Map<string,number>();for(const sale of this.sales)for(const item of sale.items||[]){const key=String(item.product_id??item.name??'');sold.set(key,(sold.get(key)||0)+Number(item.quantity||0))}return this.products.map((product,index)=>({product,index,units:sold.get(String(product.id))||sold.get(String(product.name))||0})).sort((a,b)=>b.units-a.units||Number(b.product.stock||0)-Number(a.product.stock||0)||a.index-b.index).slice(0,10).map(row=>row.product)}
+ get hasRecordedProductSales(){return this.sales.some(sale=>(sale.items||[]).some((item:any)=>Number(item.quantity)>0))}
  get stockTotal(){return this.products.reduce((a,p)=>a+Number(p.stock),0)}
  get lowStockCount(){return this.products.filter(p=>Number(p.stock)<=5).length}
  get reportDateRangeValid(){return !this.reportStartDate||!this.reportEndDate||this.reportStartDate<=this.reportEndDate}
@@ -64,18 +88,29 @@ export class AppComponent implements OnInit, OnDestroy {
  get activeEmployees(){return this.employees.filter(e=>e.active).length}
  get saleTotal(){return this.saleItems.reduce((s,x)=>s+x.quantity*x.price,0)}
  notify(s:string){this.toast=s;setTimeout(()=>this.toast='',3200)}
- go(p:string){const adminPages=['admin','productos-admin','producto-form','trabajadores','trabajador-form','compras','ventas','categorias','almacen','reportes'];if(adminPages.includes(p)&&!this.isLogged)p='login';this.page=p;localStorage.setItem('mhm-page',p);window.scrollTo(0,0);if(p==='catalogo')this.loadPublic();if(adminPages.includes(p))this.loadAdmin();}
- loadPublic(){this.products=this.read(this.keys.products);this.categories=this.read(this.keys.categories);this.syncProductCategories()}
+ go(p:string){this.closeCategoryMenu();const adminPages=['admin','productos-admin','producto-form','trabajadores','trabajador-form','compras','ventas','categorias','almacen','reportes'];if(adminPages.includes(p)&&!this.isLogged)p='login';this.page=p;localStorage.setItem('mhm-page',p);window.scrollTo(0,0);if(p==='catalogo')this.loadPublic();if(adminPages.includes(p))this.loadAdmin();}
+ viewAllCatalog(){this.brandFilter='Todas';this.categoryFilter='Todas';this.search='';this.sort='name';this.go('catalogo')}
+ filterCatalogByBrand(brand:string){this.brandFilter=brand;this.categoryFilter='Todas';this.search='';this.go('catalogo')}
+ setCatalogBrand(brand:string){this.brandFilter=brand;if(this.categoryFilter!=='Todas'&&!this.categoriesForCurrentBrand.some(category=>this.sameCatalogValue(category,this.categoryFilter)))this.categoryFilter='Todas'}
+ setProductBrand(brand:string){this.productForm.brand=brand;if(!this.categoriesForProductBrand.some(category=>this.sameCatalogValue(category,this.productForm.catalog_category)))this.productForm.catalog_category=this.categoriesForProductBrand[0]||'Mochilas'}
+ selectCatalogCategory(category:string){this.categoryFilter=category;this.go('catalogo')}
+ clearCatalogFilters(){this.brandFilter='Todas';this.categoryFilter='Todas';this.search='';this.sort='name'}
+ loadPublic(){this.products=this.read(this.keys.products);this.categories=this.read(this.keys.categories);this.sales=this.read(this.keys.sales);this.syncProductCategories()}
  loadAdmin(){this.products=this.read(this.keys.products);this.categories=this.read(this.keys.categories);this.employees=this.read(this.keys.employees);this.purchases=this.read(this.keys.purchases);this.sales=this.read(this.keys.sales);this.syncProductCategories()}
- private syncProductCategories(){for(const p of this.products){const c=this.categories.find(x=>x.id===Number(p.category_id));p.category_name=c?.name||p.category_name||'';p.category=c?.name||p.category||''}}
+ private syncProductCategories(){for(const p of this.products){const c=this.categories.find(x=>x.id===Number(p.category_id));const knownCategory=this.catalogCategoryGroups.find(group=>this.sameCatalogValue(group.name,p.catalog_category||p.category||p.category_name||''))?.name;const inferredCategory=knownCategory||(/maleta/i.test(p.name||'')?'Maletas de viaje':/cartera/i.test(p.name||'')?'Carteras':/bolso/i.test(p.name||'')?'Bolsos':'Mochilas');p.brand=String(p.brand||'').trim();p.catalog_category=inferredCategory;p.category=inferredCategory;p.category_name=inferredCategory||c?.name||''}this.write(this.keys.products,this.products)}
  handle(e:any){this.notify(e?.message||'Ocurrió un error. Verifica los datos ingresados.')}
  login(){this.busy=true;const employee=this.read(this.keys.employees).find(e=>e.email.toLowerCase()===this.email.toLowerCase()&&e.password===this.password&&e.active!==false);if(!employee){this.busy=false;this.notify('Correo o contraseña incorrectos');return;}this.user={id:employee.id,name:employee.name,email:employee.email,role:employee.role,permissions:employee.permissions||{}};this.token='local-session';localStorage.setItem('mhm-token',this.token);localStorage.setItem('mhm-user',JSON.stringify(this.user));this.busy=false;this.go('admin');this.notify('Bienvenido, '+this.user.name);this.loadAdmin()}
  logout(){this.token='';this.user=null;localStorage.removeItem('mhm-token');localStorage.removeItem('mhm-user');this.go('inicio')}
  hasPermission(p:string){return this.isAdmin||!!this.user?.permissions?.[p]}
- showProductDetails(p:any){this.selectedProduct=p}
- closeProductDetails(){this.selectedProduct=null}
- openProduct(p?:any){this.editingProduct=p||null;this.productForm=p?{...p,category_id:p.category_id||''}:{name:'',brand:'',category_id:this.categories[0]?.id||'',description:'',price:0,cost:0,stock:0,colors:'',sku:''};this.productFile=null;this.page='producto-form';localStorage.setItem('mhm-page',this.page)}
- saveProduct(){const p=this.productForm;if(!String(p.name||'').trim()){this.notify('Ingresa el nombre del producto');return;}if(!Number.isFinite(Number(p.price))||Number(p.price)<0||!Number.isFinite(Number(p.stock))||Number(p.stock)<0||!Number.isFinite(Number(p.cost||0))||Number(p.cost||0)<0){this.notify('Revisa el precio, costo y stock');return;}const all=this.read(this.keys.products);const category=this.categories.find(c=>c.id===Number(p.category_id));const item={...p,id:this.editingProduct?.id||Math.max(0,...all.map(x=>Number(x.id)))+1,category_id:Number(p.category_id)||null,category_name:category?.name||'',category:category?.name||'',price:Number(p.price),cost:Number(p.cost||0),stock:Number(p.stock),image_url:this.editingProduct?.image_url||''};if(this.productFile){const reader=new FileReader();reader.onload=()=>{item.image_url=String(reader.result);this.persistProduct(all,item)};reader.readAsDataURL(this.productFile);return;}this.persistProduct(all,item)}
+ colorHex(name:string){const colors:Record<string,string>={negro:'#222222',blanco:'#f5f5f5',beige:'#d8c3a5',crema:'#f1e6d2',azul:'#2876bd','azul marino':'#203653',celeste:'#83c9df',gris:'#8a8d91',plomo:'#73777c',rojo:'#d64242',vino:'#722f45',rosado:'#e78fa8',rosa:'#e78fa8',verde:'#4f8a56','verde oliva':'#697444',marron:'#805333',marrón:'#805333',naranja:'#ee8b35',amarillo:'#e5c43b',morado:'#8156a5'};return colors[String(name||'').trim().toLowerCase()]||'#a9a9a9'}
+ showProductDetails(p:any){this.selectedProduct=p;const variants=Array.isArray(p.color_variants)&&p.color_variants.length?p.color_variants:String(p.colors||'').split(',').map((name:string)=>({name:name.trim(),hex:this.colorHex(name),image_url:''})).filter((v:any)=>v.name);this.selectedProductColor=variants[0]||null;this.selectedProduct={...p,color_variants:variants}}
+ productDetailImage(){return this.selectedProductColor?.image_url||this.selectedProduct?.image_url||'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85'}
+ closeProductDetails(){this.selectedProduct=null;this.selectedProductColor=null}
+ openProduct(p?:any){this.editingProduct=p||null;const variants=p?.color_variants?.length?p.color_variants.map((v:any)=>({...v})):String(p?.colors||'').split(',').map((name:string)=>name.trim()).filter(Boolean).map((name:string)=>({name,hex:this.colorHex(name),image_url:''}));this.productForm=p?{...p,category_id:p.category_id||'',catalog_category:p.catalog_category||p.category||'Mochilas',color_variants:variants}:{name:'',brand:'',category_id:'',catalog_category:'Mochilas',description:'',price:0,cost:0,stock:0,colors:'',color_variants:[],sku:''};this.productFile=null;this.page='producto-form';localStorage.setItem('mhm-page',this.page)}
+ addColorVariant(){this.productForm.color_variants.push({name:'',hex:'#a9a9a9',image_url:''})}
+ removeColorVariant(index:number){this.productForm.color_variants.splice(index,1)}
+ onColorVariantFile(e:any,index:number){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>this.productForm.color_variants[index].image_url=String(reader.result);reader.readAsDataURL(file)}
+ saveProduct(){const p=this.productForm;if(!String(p.name||'').trim()){this.notify('Ingresa el nombre del producto');return;}if(!String(p.brand||'').trim()){this.notify('Selecciona o ingresa una marca');return;}if(!p.catalog_category){this.notify('Selecciona una categoría');return;}if(!Number.isFinite(Number(p.price))||Number(p.price)<0||!Number.isFinite(Number(p.stock))||Number(p.stock)<0||!Number.isFinite(Number(p.cost||0))||Number(p.cost||0)<0){this.notify('Revisa el precio, costo y stock');return;}const variants=(p.color_variants||[]).filter((v:any)=>String(v.name||'').trim()).map((v:any)=>({...v,name:String(v.name).trim()}));const all=this.read(this.keys.products);const item={...p,brand:String(p.brand).trim(),catalog_category:p.catalog_category,category:p.catalog_category,category_name:p.catalog_category,colors:variants.length?variants.map((v:any)=>v.name).join(', '):p.colors,color_variants:variants,id:this.editingProduct?.id||Math.max(0,...all.map(x=>Number(x.id)))+1,category_id:this.editingProduct?.category_id||null,price:Number(p.price),cost:Number(p.cost||0),stock:Number(p.stock),image_url:this.editingProduct?.image_url||''};if(this.productFile){const reader=new FileReader();reader.onload=()=>{item.image_url=String(reader.result);this.persistProduct(all,item)};reader.readAsDataURL(this.productFile);return;}this.persistProduct(all,item)}
  private persistProduct(all:any[],item:any){const i=all.findIndex(x=>x.id===item.id);if(i>=0)all[i]=item;else all.push(item);this.write(this.keys.products,all);this.notify('Producto guardado');this.go('productos-admin')}
  onFile(e:any){this.productFile=e.target.files?.[0]||null}
  deleteProduct(p:any){if(confirm(`¿Eliminar ${p.name}?`)){this.write(this.keys.products,this.read(this.keys.products).filter(x=>x.id!==p.id));this.loadAdmin();this.notify('Producto eliminado')}}

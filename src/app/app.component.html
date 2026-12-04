@@ -2,16 +2,19 @@
 <div class="product-detail-backdrop" *ngIf="selectedProduct" (click)="closeProductDetails()">
   <section class="product-detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Detalles de '+selectedProduct.name" (click)="$event.stopPropagation()">
     <button class="product-detail-close" type="button" aria-label="Cerrar" (click)="closeProductDetails()">×</button>
-    <div class="product-detail-image-wrap"><img [src]="selectedProduct.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85'" [alt]="selectedProduct.name"></div>
+    <div class="product-detail-image-wrap"><img [src]="productDetailImage()" [alt]="selectedProduct.name + (selectedProductColor ? ' color ' + selectedProductColor.name : '')"></div>
     <div class="product-detail-info">
       <span class="eyebrow">{{selectedProduct.category_name || selectedProduct.category || 'MHM STORE'}}</span>
       <h2>{{selectedProduct.name}}</h2>
       <p class="detail-brand">{{selectedProduct.brand || 'MHM'}} <span *ngIf="selectedProduct.sku">· {{selectedProduct.sku}}</span></p>
       <strong class="product-detail-price">S/ {{money(selectedProduct.price)}}</strong>
       <p class="product-detail-description">{{selectedProduct.description || 'Mochila de la colección MHM.'}}</p>
+      <div class="product-color-picker" *ngIf="selectedProduct.color_variants?.length">
+        <small>Color: <b>{{selectedProductColor?.name}}</b></small>
+        <div class="product-color-options"><button *ngFor="let color of selectedProduct.color_variants" type="button" class="product-color-swatch" [class.selected]="selectedProductColor===color" [style.background-color]="color.hex || colorHex(color.name)" [attr.aria-label]="'Seleccionar color '+color.name" [attr.title]="color.name" (click)="selectedProductColor=color"></button></div>
+      </div>
       <div class="product-detail-specs">
         <div><small>Disponibilidad</small><b>{{selectedProduct.stock>0?selectedProduct.stock+' unidades':'Agotado'}}</b></div>
-        <div><small>Colores</small><b>{{selectedProduct.colors || 'Consultar disponibilidad'}}</b></div>
         <div><small>Categoría</small><b>{{selectedProduct.category_name || selectedProduct.category || '—'}}</b></div>
       </div>
       <button class="btn primary block" type="button" (click)="closeProductDetails()">Cerrar detalles</button>
@@ -31,7 +34,7 @@
     <a (click)="scrollToSection('conocenos')">Conócenos</a>
     <a (click)="scrollToSection('destacados')">Más vendidos</a>
     <button type="button" class="ui-nav-link" (click)="go('libreria')">UI Kit</button>
-    <details class="category-menu"><summary>Categorías⌄</summary><div class="category-dropdown"><a *ngFor="let c of categories" (click)="categoryFilter=c.name;go('catalogo')">{{c.name}}</a><span *ngIf="!categories.length">Sin categorías</span></div></details>
+    <details class="category-menu"><summary>Categorías⌄</summary><div class="category-dropdown"><a *ngFor="let c of catalogCategoryNames" (click)="selectCatalogCategory(c)">{{c}}</a><span *ngIf="!catalogCategoryNames.length">Sin categorías</span></div></details>
   </nav>
   <div class="store-actions">
     <button class="cart-button" type="button" (click)="cartOpen=!cartOpen" aria-label="Abrir carrito">🛒 <span>Carrito</span><b>{{cartCount}}</b></button>
@@ -44,16 +47,35 @@
 
 <main class="public-page" *ngIf="page==='inicio'">
   <section class="store-carousel" aria-label="Novedades MHM">
-    <div class="carousel-slide" *ngFor="let slide of slides;let i=index" [class.current]="activeSlide===i" [style.background-image]="'linear-gradient(90deg,rgba(27,16,20,.72),rgba(27,16,20,.08)),url(' + slide.image + ')'">
-      <div class="carousel-copy"><span class="eyebrow">MHM STORE · MOCHILAS PARA TI</span><h1>{{slide.title}}</h1><p>{{slide.copy}}</p><button class="btn primary" (click)="scrollToSection('destacados')">Descubre la colección →</button></div>
+    <div class="carousel-slide" *ngFor="let slide of slides;let i=index" [class.current]="activeSlide===i" role="img" [attr.aria-label]="slide.alt" [style.background-image]="'url(' + slide.image + ')'">
     </div>
     <button class="carousel-arrow prev" aria-label="Imagen anterior" (click)="prevSlide()">‹</button><button class="carousel-arrow next" aria-label="Imagen siguiente" (click)="nextSlide()">›</button>
     <div class="carousel-dots"><button *ngFor="let slide of slides;let i=index" [class.active]="activeSlide===i" [attr.aria-label]="'Ir a imagen '+(i+1)" (click)="activeSlide=i"></button></div>
   </section>
 
   <section class="section featured-section" id="destacados">
-    <div class="section-title"><div><span class="eyebrow">SELECCIÓN MHM</span><h2>Más vendidos y destacados</h2><p class="muted">Diseñados para acompañarte en cada aventura.</p></div><button class="text-button" (click)="go('catalogo')">Ver todo el catálogo →</button></div>
-    <div class="product-grid featured-grid"><article class="product-card featured-card" *ngFor="let p of products.slice(0,8)"><img [src]="p.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'" [alt]="p.name" (click)="showProductDetails(p)"><div><small>{{p.category_name||'MHM'}} · {{p.brand||'MHM'}}</small><h3>{{p.name}}</h3><p>{{p.description}}</p><div class="price-row"><b>S/ {{money(p.price)}}</b><button class="add-btn" aria-label="Agregar al carrito" (click)="addToCart(p)">+</button></div></div></article></div>
+    <div class="section-title"><div><span class="eyebrow">SELECCIÓN MHM</span><h2>Más vendidos y destacados</h2><p class="muted">Diseñados para acompañarte en cada aventura.</p></div><button class="text-button" (click)="viewAllCatalog()">Ver todo el catálogo →</button></div>
+    <div class="brand-discovery" aria-labelledby="brand-discovery-title">
+      <h3 id="brand-discovery-title">Encuentra tu marca favorita</h3>
+      <div class="brand-logo-list">
+        <button type="button" class="brand-logo-item" *ngFor="let brand of brands" (click)="filterCatalogByBrand(brand.name)" [attr.aria-label]="'Ver productos de '+brand.name">
+          <div class="brand-logo-circle"><img *ngIf="brand.image;else brandInitials" [src]="brand.image" [alt]="'Logo de '+brand.name" loading="lazy"><ng-template #brandInitials><span>{{brand.name.slice(0,2)}}</span></ng-template></div>
+          <span>{{brand.name}}</span>
+        </button>
+      </div>
+    </div>
+    <p class="featured-caption muted">{{hasRecordedProductSales?'Los 10 productos con más unidades vendidas.':'Productos destacados por disponibilidad mientras se registran ventas.'}}</p>
+    <div class="featured-carousel" *ngIf="bestSellingProducts.length">
+      <button type="button" class="featured-arrow featured-prev" aria-label="Ver productos anteriores" (click)="scrollFeatured(-1)">‹</button>
+      <div class="featured-track">
+        <article class="product-card featured-card" *ngFor="let p of bestSellingProducts">
+          <img [src]="p.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'" [alt]="p.name" (click)="showProductDetails(p)">
+          <div><small>{{p.category_name||'MHM'}} · {{p.brand||'MHM'}}</small><h3>{{p.name}}</h3><p>{{p.description}}</p><div class="price-row"><b>S/ {{money(p.price)}}</b><button class="add-btn" type="button" aria-label="Agregar al carrito" (click)="addToCart(p)">+</button></div></div>
+        </article>
+      </div>
+      <button type="button" class="featured-arrow featured-next" aria-label="Ver más productos" (click)="scrollFeatured(1)">›</button>
+    </div>
+    <div class="featured-empty" *ngIf="!bestSellingProducts.length"><p>Aún no hay productos disponibles para mostrar.</p><button type="button" class="text-button" (click)="go('catalogo')">Ir al catálogo →</button></div>
   </section>
 
   <section class="about-store" id="conocenos"><div class="about-copy"><span class="eyebrow">VENTAS AL POR MAYOR Y MENOR</span><h2>Encuentra tu próxima mochila en nuestra tienda</h2><p>📍 Cercado de Arequipa – tienda MHM STORE – Calle San Juan de Dios 521</p><a class="btn primary" href="https://wa.me/?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20MHM%20STORE" target="_blank" rel="noopener">ESCRÍBENOS AL WHATSAPP</a></div><div class="about-orbits"><div class="about-circle large-circle" [style.transform]="'translateY('+(-scrollProgress*34)+'px)'"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85" alt="Mochilas en MHM STORE"></div><div class="about-circle outlined-circle" [style.transform]="'translate('+((scrollProgress)*70)+'px,'+((1-scrollProgress)*45-20)+'px)'"><img src="https://images.unsplash.com/photo-1622560480654-d96214fdc887?auto=format&fit=crop&w=900&q=85" alt="Colección de mochilas"></div></div></section>
@@ -84,16 +106,26 @@
   <div class="page-heading">
     <div>
       <span class="eyebrow">COLECCIÓN MHM</span>
-      <h1>Catálogo de mochilas</h1>
-      <p class="muted">Encuentra la mochila ideal para cada ocasión.</p>
+      <h1>{{brandFilter==='Todas'?'Catálogo de productos':brandFilter}}</h1>
+      <p class="muted">{{brandFilter==='Todas'?'Encuentra el producto ideal para cada ocasión.':'Explora los productos y categorías disponibles de esta marca.'}}</p>
     </div>
+    <button class="text-button" type="button" (click)="viewAllCatalog()" *ngIf="brandFilter!=='Todas'||categoryFilter!=='Todas'||search">Ver todo el catálogo →</button>
   </div>
 
+  <section class="brand-category-filter" *ngIf="brandFilter!=='Todas'" aria-label="Categorías disponibles de la marca">
+    <h2>Categorías disponibles de {{brandFilter}}</h2>
+    <div class="brand-category-options"><button type="button" [class.active]="categoryFilter==='Todas'" (click)="categoryFilter='Todas'">Todas</button><button type="button" *ngFor="let category of categoriesForCurrentBrand" [class.active]="categoryFilter===category" (click)="categoryFilter=category">{{category}}</button></div>
+  </section>
+
   <div class="catalog-tools">
-    <input [(ngModel)]="search" placeholder="Buscar mochila por nombre o marca...">
+    <input [(ngModel)]="search" placeholder="Buscar producto por nombre o marca...">
+    <select [(ngModel)]="brandFilter" (ngModelChange)="setCatalogBrand($event)">
+      <option value="Todas">Todas las marcas</option>
+      <option *ngFor="let brand of catalogBrandNames" [ngValue]="brand">{{brand}}</option>
+    </select>
     <select [(ngModel)]="categoryFilter">
-      <option>Todas</option>
-      <option *ngFor="let c of categories" [ngValue]="c.name">{{c.name}}</option>
+      <option value="Todas">Todas las categorías</option>
+      <option *ngFor="let c of categoriesForCurrentBrand" [ngValue]="c">{{c}}</option>
     </select>
     <select [(ngModel)]="sort">
       <option value="name">Ordenar: nombre</option>
@@ -116,7 +148,7 @@
         <span class="details-hint">Ver detalles →</span>
       </div>
     </article>
-    <p *ngIf="!filteredProducts.length" class="muted">No se encontraron mochilas con esos filtros.</p>
+    <p *ngIf="!filteredProducts.length" class="muted">No se encontraron productos con esos filtros.</p>
   </div>
 </main>
 
@@ -251,18 +283,26 @@
       <div class="form-panel">
         <div class="form-grid">
           <label>Nombre<input [(ngModel)]="productForm.name"></label>
-          <label>Marca<input [(ngModel)]="productForm.brand"></label>
-          <label>Categoría>
-            <select [(ngModel)]="productForm.category_id">
-              <option value="">Seleccionar</option>
-              <option *ngFor="let c of categories" [value]="c.id">{{c.name}}</option>
+          <label>Marca<input [ngModel]="productForm.brand" (ngModelChange)="setProductBrand($event)" list="catalog-brand-options" placeholder="Seleccionar o escribir marca"><datalist id="catalog-brand-options"><option *ngFor="let brand of catalogBrandNames" [value]="brand"></option></datalist></label>
+          <label>Categoría
+            <select [(ngModel)]="productForm.catalog_category">
+              <option *ngFor="let category of categoriesForProductBrand" [ngValue]="category">{{category}}</option>
             </select>
           </label>
           <label>SKU<input [(ngModel)]="productForm.sku"></label>
           <label>Precio de venta (S/)<input type="number" min="0" [(ngModel)]="productForm.price"></label>
           <label>Costo (S/)<input type="number" min="0" [(ngModel)]="productForm.cost"></label>
           <label>Stock inicial<input type="number" min="0" [(ngModel)]="productForm.stock"></label>
-          <label>Colores disponibles<input [(ngModel)]="productForm.colors" placeholder="Negro, azul, gris"></label>
+          <div class="wide color-variant-manager">
+            <div class="color-variant-heading"><div><b>Colores y fotos</b><small class="muted">Agrega un color y su foto para que cambie al seleccionarlo.</small></div><button type="button" class="btn outline small" (click)="addColorVariant()">+ Agregar color</button></div>
+            <div class="color-variant-row" *ngFor="let variant of productForm.color_variants;let i=index">
+              <input type="text" [(ngModel)]="variant.name" [ngModelOptions]="{standalone:true}" placeholder="Nombre del color" aria-label="Nombre del color">
+              <input type="color" [(ngModel)]="variant.hex" [ngModelOptions]="{standalone:true}" aria-label="Muestra del color">
+              <label class="variant-photo">{{variant.image_url?'Foto agregada':'Subir foto'}}<input type="file" accept="image/*" (change)="onColorVariantFile($event,i)" [attr.aria-label]="'Foto para '+(variant.name||'color')"></label>
+              <button type="button" class="text-button danger" (click)="removeColorVariant(i)" aria-label="Quitar color">Quitar</button>
+            </div>
+            <p class="muted" *ngIf="!productForm.color_variants?.length">Aún no hay colores configurados.</p>
+          </div>
           <label class="wide">Descripción<textarea [(ngModel)]="productForm.description"></textarea></label>
           <label class="wide">
             Foto o ficha PDF
