@@ -30,7 +30,7 @@
   </a>
   <nav>
     <a (click)="go('inicio')">Inicio</a>
-    <a (click)="scrollToSection('destacados')">Mochilas</a>
+    <a (click)="viewAllCatalog()">Catálogo</a>
     <a (click)="scrollToSection('conocenos')">Conócenos</a>
     <a (click)="scrollToSection('destacados')">Más vendidos</a>
     <button type="button" class="ui-nav-link" (click)="go('libreria')">UI Kit</button>
@@ -55,27 +55,23 @@
 
   <section class="section featured-section" id="destacados">
     <div class="section-title"><div><span class="eyebrow">SELECCIÓN MHM</span><h2>Más vendidos y destacados</h2><p class="muted">Diseñados para acompañarte en cada aventura.</p></div><button class="text-button" (click)="viewAllCatalog()">Ver todo el catálogo →</button></div>
+    <p class="featured-caption muted">Últimos productos agregados a la tienda.</p>
+    <div class="product-grid featured-grid">
+      <article class="product-card featured-card" *ngFor="let p of latestProducts">
+        <img [src]="p.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'" [alt]="p.name" (click)="showProductDetails(p)">
+        <div><small>{{p.category_name||'MHM'}} · {{p.brand||'MHM'}}</small><h3>{{p.name}}</h3><p>{{p.description}}</p><div class="price-row"><b>S/ {{money(p.price)}}</b><button class="add-btn" type="button" aria-label="Agregar al carrito" (click)="addToCart(p)">+</button></div></div>
+      </article>
+    </div>
+    <p *ngIf="!latestProducts.length" class="muted">Aún no hay productos disponibles para mostrar.</p>
     <div class="brand-discovery" aria-labelledby="brand-discovery-title">
       <h3 id="brand-discovery-title">Encuentra tu marca favorita</h3>
       <div class="brand-logo-list">
-        <button type="button" class="brand-logo-item" *ngFor="let brand of brands" (click)="filterCatalogByBrand(brand.name)" [attr.aria-label]="'Ver productos de '+brand.name">
+        <button type="button" class="brand-logo-item" *ngFor="let brand of brands" [class.selected]="brandFilter!=='Todas'&&sameCatalogValue(brandFilter,brand.name)" [attr.aria-pressed]="brandFilter!=='Todas'&&sameCatalogValue(brandFilter,brand.name)" (click)="filterCatalogByBrand(brand.name)" [attr.aria-label]="'Ver productos de '+brand.name">
           <div class="brand-logo-circle"><img *ngIf="brand.image;else brandInitials" [src]="brand.image" [alt]="'Logo de '+brand.name" loading="lazy"><ng-template #brandInitials><span>{{brand.name.slice(0,2)}}</span></ng-template></div>
           <span>{{brand.name}}</span>
         </button>
       </div>
     </div>
-    <p class="featured-caption muted">{{hasRecordedProductSales?'Los 10 productos con más unidades vendidas.':'Productos destacados por disponibilidad mientras se registran ventas.'}}</p>
-    <div class="featured-carousel" *ngIf="bestSellingProducts.length">
-      <button type="button" class="featured-arrow featured-prev" aria-label="Ver productos anteriores" (click)="scrollFeatured(-1)">‹</button>
-      <div class="featured-track">
-        <article class="product-card featured-card" *ngFor="let p of bestSellingProducts">
-          <img [src]="p.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=80'" [alt]="p.name" (click)="showProductDetails(p)">
-          <div><small>{{p.category_name||'MHM'}} · {{p.brand||'MHM'}}</small><h3>{{p.name}}</h3><p>{{p.description}}</p><div class="price-row"><b>S/ {{money(p.price)}}</b><button class="add-btn" type="button" aria-label="Agregar al carrito" (click)="addToCart(p)">+</button></div></div>
-        </article>
-      </div>
-      <button type="button" class="featured-arrow featured-next" aria-label="Ver más productos" (click)="scrollFeatured(1)">›</button>
-    </div>
-    <div class="featured-empty" *ngIf="!bestSellingProducts.length"><p>Aún no hay productos disponibles para mostrar.</p><button type="button" class="text-button" (click)="go('catalogo')">Ir al catálogo →</button></div>
   </section>
 
   <section class="about-store" id="conocenos"><div class="about-copy"><span class="eyebrow">VENTAS AL POR MAYOR Y MENOR</span><h2>Encuentra tu próxima mochila en nuestra tienda</h2><p>📍 Cercado de Arequipa – tienda MHM STORE – Calle San Juan de Dios 521</p><a class="btn primary" href="https://wa.me/?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20MHM%20STORE" target="_blank" rel="noopener">ESCRÍBENOS AL WHATSAPP</a></div><div class="about-orbits"><div class="about-circle large-circle" [style.transform]="'translateY('+(-scrollProgress*34)+'px)'"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85" alt="Mochilas en MHM STORE"></div><div class="about-circle outlined-circle" [style.transform]="'translate('+((scrollProgress)*70)+'px,'+((1-scrollProgress)*45-20)+'px)'"><img src="https://images.unsplash.com/photo-1622560480654-d96214fdc887?auto=format&fit=crop&w=900&q=85" alt="Colección de mochilas"></div></div></section>
