@@ -2,7 +2,10 @@
 <div class="product-detail-backdrop" *ngIf="selectedProduct" (click)="closeProductDetails()">
   <section class="product-detail-modal" role="dialog" aria-modal="true" [attr.aria-label]="'Detalles de '+selectedProduct.name" (click)="$event.stopPropagation()">
     <button class="product-detail-close" type="button" aria-label="Cerrar" (click)="closeProductDetails()">×</button>
-    <div class="product-detail-image-wrap"><img [src]="productDetailImage()" [alt]="selectedProduct.name + (selectedProductColor ? ' color ' + selectedProductColor.name : '')"></div>
+    <div class="product-detail-gallery">
+      <div class="product-detail-image-wrap" [class.zoomed]="productImageZoom"><img [src]="productDetailImage()" [alt]="selectedProduct.name + (selectedProductColor ? ' color ' + selectedProductColor.name : '')" (click)="productImageZoom=!productImageZoom" title="Haz clic para ampliar"></div>
+      <div class="product-gallery-thumbnails" *ngIf="productDetailImages().length>1"><button type="button" *ngFor="let image of productDetailImages();let i=index" [class.active]="selectedProductImageIndex===i" (click)="selectedProductImageIndex=i;productImageZoom=false" [attr.aria-label]="'Ver foto '+(i+1)"><img [src]="image" [alt]="selectedProduct.name+' foto '+(i+1)"></button></div>
+    </div>
     <div class="product-detail-info">
       <span class="eyebrow">{{selectedProduct.category_name || selectedProduct.category || 'MHM STORE'}}</span>
       <h2>{{selectedProduct.name}}</h2>
@@ -11,13 +14,21 @@
       <p class="product-detail-description">{{selectedProduct.description || 'Mochila de la colección MHM.'}}</p>
       <div class="product-color-picker" *ngIf="selectedProduct.color_variants?.length">
         <small>Color: <b>{{selectedProductColor?.name}}</b></small>
-        <div class="product-color-options"><button *ngFor="let color of selectedProduct.color_variants" type="button" class="product-color-swatch" [class.selected]="selectedProductColor===color" [style.background-color]="color.hex || colorHex(color.name)" [attr.aria-label]="'Seleccionar color '+color.name" [attr.title]="color.name" (click)="selectedProductColor=color"></button></div>
+        <div class="product-color-options"><button *ngFor="let color of selectedProduct.color_variants" type="button" class="product-color-swatch" [class.selected]="selectedProductColor===color" [style.background-color]="color.hex || colorHex(color.name)" [attr.aria-label]="'Seleccionar color '+color.name" [attr.title]="color.name" (click)="selectProductColor(color)"></button></div>
       </div>
       <div class="product-detail-specs">
         <div><small>Disponibilidad</small><b>{{selectedProduct.stock>0?selectedProduct.stock+' unidades':'Agotado'}}</b></div>
         <div><small>Categoría</small><b>{{selectedProduct.category_name || selectedProduct.category || '—'}}</b></div>
+        <div><small>Capacidad</small><b>{{selectedProduct.capacity_liters ? selectedProduct.capacity_liters+' L' : 'Por consultar'}}</b></div>
+        <div><small>Dimensiones</small><b>{{selectedProduct.dimensions || 'Por consultar'}}</b></div>
+        <div><small>Peso</small><b>{{selectedProduct.weight_kg ? selectedProduct.weight_kg+' kg' : 'Por consultar'}}</b></div>
+        <div><small>Laptop</small><b>{{selectedProduct.laptop_size ? 'Hasta '+selectedProduct.laptop_size+'″' : 'Por consultar'}}</b></div>
+        <div><small>Material</small><b>{{selectedProduct.material || 'Por consultar'}}</b></div>
+        <div><small>Resistencia al agua</small><b>{{selectedProduct.water_resistant || 'Por consultar'}}</b></div>
+        <div *ngIf="productUses(selectedProduct).length"><small>Ideal para</small><b>{{productUses(selectedProduct).join(', ')}}</b></div>
       </div>
-      <button class="btn primary block" type="button" (click)="closeProductDetails()">Cerrar detalles</button>
+      <div class="delivery-details"><b>Entrega y recojo</b><span>Recojo en tienda en Calle San Juan de Dios 521, Arequipa.</span><span>Envíos y costos: coordínalos con nuestro equipo.</span><span>Cambios: consulta las condiciones antes de comprar.</span></div>
+      <a class="btn primary block product-whatsapp-cta" [href]="productInquiryUrl()" target="_blank" rel="noopener">Consultar por WhatsApp</a>
     </div>
   </section>
 </div>
@@ -53,6 +64,16 @@
     <div class="carousel-dots"><button *ngFor="let slide of slides;let i=index" [class.active]="activeSlide===i" [attr.aria-label]="'Ir a imagen '+(i+1)" (click)="activeSlide=i"></button></div>
   </section>
 
+  <section class="backpack-advisor" aria-labelledby="advisor-title">
+    <div class="advisor-intro"><span class="eyebrow">ASESOR MHM</span><h2 id="advisor-title">Encuentra tu mochila ideal</h2><p>Cuéntanos qué necesitas y te mostramos opciones para ti.</p><button class="btn primary" type="button" (click)="toggleBackpackAdvisor()">{{showBackpackAdvisor?'Ocultar asesor':'Empezar'}}</button></div>
+    <div class="advisor-panel" *ngIf="showBackpackAdvisor">
+      <label>¿Para qué la necesitas?<select [(ngModel)]="advisorUse"><option value="">Cualquier uso</option><option *ngFor="let use of catalogUses" [value]="use">{{use}}</option></select></label>
+      <label>Capacidad mínima<select [(ngModel)]="advisorCapacity"><option value="">Cualquier capacidad</option><option value="10">10 litros o más</option><option value="20">20 litros o más</option><option value="30">30 litros o más</option><option value="40">40 litros o más</option></select></label>
+      <label>Presupuesto máximo (S/)<input type="number" min="0" [(ngModel)]="advisorBudget" placeholder="Ej. 200"></label>
+      <div class="advisor-results"><article class="advisor-result" *ngFor="let product of advisorRecommendations"><img [src]="product.image_url || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=500&q=80'" [alt]="product.name"><div><b>{{product.name}}</b><small>S/ {{money(product.price)}} · {{product.capacity_liters?product.capacity_liters+' L':'Capacidad por consultar'}}</small><button type="button" class="text-button" (click)="showProductDetails(product)">Ver mochila →</button></div></article><p *ngIf="!advisorRecommendations.length" class="muted">No encontramos coincidencias. Prueba con más presupuesto o menos capacidad.</p></div>
+    </div>
+  </section>
+
   <section class="section featured-section" id="destacados">
     <div class="section-title"><div><span class="eyebrow">SELECCIÓN MHM</span><h2>Más vendidos y destacados</h2><p class="muted">Diseñados para acompañarte en cada aventura.</p></div><button class="text-button" (click)="viewAllCatalog()">Ver todo el catálogo →</button></div>
     <p class="featured-caption muted">Últimos productos agregados a la tienda.</p>
@@ -74,7 +95,12 @@
     </div>
   </section>
 
-  <section class="about-store" id="conocenos"><div class="about-copy"><span class="eyebrow">VENTAS AL POR MAYOR Y MENOR</span><h2>Encuentra tu próxima mochila en nuestra tienda</h2><p>📍 Cercado de Arequipa – tienda MHM STORE – Calle San Juan de Dios 521</p><a class="btn primary" href="https://wa.me/?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20MHM%20STORE" target="_blank" rel="noopener">ESCRÍBENOS AL WHATSAPP</a></div><div class="about-orbits"><div class="about-circle large-circle" [style.transform]="'translateY('+(-scrollProgress*34)+'px)'"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85" alt="Mochilas en MHM STORE"></div><div class="about-circle outlined-circle" [style.transform]="'translate('+((scrollProgress)*70)+'px,'+((1-scrollProgress)*45-20)+'px)'"><img src="https://images.unsplash.com/photo-1622560480654-d96214fdc887?auto=format&fit=crop&w=900&q=85" alt="Colección de mochilas"></div></div></section>
+  <section class="about-store" id="conocenos"><div class="about-copy"><span class="eyebrow">VENTAS AL POR MAYOR Y MENOR</span><h2>Encuentra tu próxima mochila en nuestra tienda</h2><p>📍 Cercado de Arequipa – tienda MHM STORE – Calle San Juan de Dios 521</p><a class="btn primary" href="https://wa.me/?text=Hola%2C%20quisiera%20informaci%C3%B3n%20sobre%20MHM%20STORE" target="_blank" rel="noopener">ESCRÍBENOS AL WHATSAPP</a></div><div class="about-orbits"><div class="about-circle large-circle" [style.transform]="'translate('+((scrollProgress)*aboutSpread)+'px,'+(-scrollProgress*20)+'px)'"><img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=1000&q=85" alt="Mochilas en MHM STORE"></div><div class="about-circle outlined-circle" [style.transform]="'translate('+(-scrollProgress*aboutSpread)+'px,'+(scrollProgress*10)+'px)'"><img src="https://images.unsplash.com/photo-1622560480654-d96214fdc887?auto=format&fit=crop&w=900&q=85" alt="Colección de mochilas"></div></div></section>
+  <section class="delivery-info-strip" aria-label="Información de entrega y recojo">
+    <article><span>⌖</span><div><b>Recojo en tienda</b><small>Calle San Juan de Dios 521, Arequipa</small></div></article>
+    <article><span>➜</span><div><b>Envíos coordinados</b><small>Consulta cobertura y costo por WhatsApp</small></div></article>
+    <article><span>↺</span><div><b>¿Necesitas un cambio?</b><small>Consulta las condiciones antes de comprar</small></div></article>
+  </section>
   <section class="store-location" aria-labelledby="location-title"><div class="location-heading"><span class="eyebrow">VEN A CONOCERNOS</span><h2 id="location-title">Te esperamos en Arequipa</h2><p>Cercado de Arequipa · MHM STORE · Calle San Juan de Dios 521</p></div><div class="location-cards"><article class="location-card"><h3>UBICACIÓN DE MHM STORE</h3><iframe title="Mapa de MHM STORE en Calle San Juan de Dios 521, Arequipa" src="https://maps.google.com/maps?q=Calle%20San%20Juan%20de%20Dios%20521%2C%20Arequipa%2C%20Peru&z=16&output=embed" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe><a href="https://www.google.com/maps/search/?api=1&query=Calle+San+Juan+de+Dios+521%2C+Arequipa%2C+Peru" target="_blank" rel="noopener">Abrir ubicación en Maps ↗</a></article><article class="location-card"><h3>ENTRADA A LA TIENDA MHM</h3><img src="/images/tienda-fachada.jpg" alt="Fachada de la tienda MHM"></article><article class="location-card"><h3>TUTORIAL DE CÓMO LLEGAR</h3><div class="directions-video"><iframe title="Video provisional sobre cómo llegar a MHM STORE" src="https://www.youtube.com/embed/ysz5S6PUM-U" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div></article></div></section>
 </main>
 
@@ -105,7 +131,7 @@
       <h1>{{brandFilter==='Todas'?'Catálogo de productos':brandFilter}}</h1>
       <p class="muted">{{brandFilter==='Todas'?'Encuentra el producto ideal para cada ocasión.':'Explora los productos y categorías disponibles de esta marca.'}}</p>
     </div>
-    <button class="text-button" type="button" (click)="viewAllCatalog()" *ngIf="brandFilter!=='Todas'||categoryFilter!=='Todas'||search">Ver todo el catálogo →</button>
+    <button class="text-button" type="button" (click)="viewAllCatalog()" *ngIf="activeCatalogFilters.length">Ver todo el catálogo →</button>
   </div>
 
   <section class="brand-category-filter" *ngIf="brandFilter!=='Todas'" aria-label="Categorías disponibles de la marca">
@@ -123,11 +149,20 @@
       <option value="Todas">Todas las categorías</option>
       <option *ngFor="let c of categoriesForCurrentBrand" [ngValue]="c">{{c}}</option>
     </select>
+    <select [(ngModel)]="useFilter"><option value="Todas">Todos los usos</option><option *ngFor="let use of catalogUses" [ngValue]="use">{{use}}</option></select>
+    <select [(ngModel)]="colorFilter"><option value="Todas">Todos los colores</option><option *ngFor="let color of catalogColors" [ngValue]="color">{{color}}</option></select>
+    <input type="number" min="0" [(ngModel)]="minPrice" placeholder="Precio mínimo (S/)" aria-label="Precio mínimo">
+    <input type="number" min="0" [(ngModel)]="maxPrice" placeholder="Precio máximo (S/)">
+    <input type="number" min="0" [(ngModel)]="minCapacity" placeholder="Capacidad desde (L)">
     <select [(ngModel)]="sort">
       <option value="name">Ordenar: nombre</option>
       <option value="priceAsc">Precio: menor a mayor</option>
       <option value="priceDesc">Precio: mayor a menor</option>
     </select>
+  </div>
+
+  <div class="active-filter-list" *ngIf="activeCatalogFilters.length">
+    <span>Filtros activos</span><button type="button" *ngFor="let filter of activeCatalogFilters" (click)="removeCatalogFilter(filter.key)">{{filter.label}} <b>×</b></button><button type="button" class="clear-active-filters" (click)="clearCatalogFilters()">Limpiar todo</button>
   </div>
 
   <div class="product-grid">
@@ -289,6 +324,13 @@
           <label>Precio de venta (S/)<input type="number" min="0" [(ngModel)]="productForm.price"></label>
           <label>Costo (S/)<input type="number" min="0" [(ngModel)]="productForm.cost"></label>
           <label>Stock inicial<input type="number" min="0" [(ngModel)]="productForm.stock"></label>
+          <label>Usos (separados por coma)<input [(ngModel)]="productForm.use_case" placeholder="Estudio, Trabajo, Viaje"></label>
+          <label>Capacidad (litros)<input type="number" min="0" [(ngModel)]="productForm.capacity_liters" placeholder="Ej. 25"></label>
+          <label>Dimensiones<input [(ngModel)]="productForm.dimensions" placeholder="Ej. 45 × 30 × 18 cm"></label>
+          <label>Peso (kg)<input type="number" min="0" step="0.01" [(ngModel)]="productForm.weight_kg" placeholder="Ej. 0.8"></label>
+          <label>Tamaño de laptop (pulgadas)<input type="number" min="0" step="0.5" [(ngModel)]="productForm.laptop_size" placeholder="Ej. 15.6"></label>
+          <label>Material<input [(ngModel)]="productForm.material" placeholder="Ej. Poliéster"></label>
+          <label>Resistencia al agua<select [(ngModel)]="productForm.water_resistant"><option value="">No especificado</option><option value="Sí">Sí</option><option value="No">No</option></select></label>
           <div class="wide color-variant-manager">
             <div class="color-variant-heading"><div><b>Colores y fotos</b><small class="muted">Agrega un color y su foto para que cambie al seleccionarlo.</small></div><button type="button" class="btn outline small" (click)="addColorVariant()">+ Agregar color</button></div>
             <div class="color-variant-row" *ngFor="let variant of productForm.color_variants;let i=index">
@@ -305,6 +347,11 @@
             <input type="file" accept="image/*,.pdf,application/pdf" (change)="onFile($event)">
             <small class="muted">Formatos: JPG, PNG, WEBP o PDF (máx. 10 MB).</small>
           </label>
+          <div class="wide gallery-admin">
+            <label>Fotos adicionales del producto<input type="file" accept="image/*" multiple (change)="onGalleryFiles($event)"></label>
+            <small class="muted">Sube varios ángulos para que el cliente pueda ver el producto completo.</small>
+            <div class="gallery-admin-previews" *ngIf="productForm.gallery_images?.length"><div *ngFor="let image of productForm.gallery_images;let i=index"><img [src]="image" [alt]="'Foto adicional '+(i+1)"><button type="button" (click)="removeGalleryImage(i)" [attr.aria-label]="'Quitar foto '+(i+1)">×</button></div></div>
+          </div>
         </div>
         <button class="btn primary" (click)="saveProduct()">Guardar producto</button>
       </div>
